@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPF Generator Pro</title>
+
+<!-- Favicon (optional — replace with your own icon link if you want) -->
+<link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/561/561127.png">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(15px);
+    padding: 35px;
+    width: 520px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    color: white;
+    position: relative;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    font-weight: 600;
+}
+
+label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    border: none;
+    font-size: 14px;
+    outline: none;
+}
+
+textarea {
+    height: 130px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.3s ease;
+    font-weight: 600;
+}
+
+.generate-btn {
+    background: white;
+    color: #333;
+    margin-bottom: 12px;
+}
+
+.generate-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+}
+
+.copy-btn {
+    background: #00d4ff;
+    color: #000;
+}
+
+.copy-btn:hover {
+    transform: translateY(-3px);
+}
+
+.result {
+    margin-top: 20px;
+    background: rgba(255,255,255,0.15);
+    padding: 15px;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    font-family: monospace;
+    font-size: 13px;
+    min-height: 60px;
+}
+
+.error {
+    color: #ffb3b3;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+/* Footer */
+.footer {
+    margin-top: 25px;
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.85;
+}
+
+/* Animated name */
+.footer span {
+    font-weight: bold;
+    background: linear-gradient(45deg, #00f5ff, #ffffff, #00f5ff);
+    background-size: 200% auto;
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: shine 3s linear infinite;
+}
+
+@keyframes shine {
+    to {
+        background-position: 200% center;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>SPF Record Generator</h2>
+
+    <label>Central Domain</label>
+    <input type="text" id="centralDomain" placeholder="example.com">
+
+    <label>Main Domain</label>
+    <input type="text" id="mainDomain" placeholder="example2.com">
+
+    <label>IPs (one per line)</label>
+    <textarea id="ips" placeholder="Enter one IP per line
+
+Example:
+IP1
+IP2
+IP3"></textarea>
+
+    <div class="error" id="error"></div>
+
+    <button class="generate-btn" onclick="generateSPF()">Generate SPF</button>
+    <button class="copy-btn" onclick="copyResult()">Copy to Clipboard</button>
+
+    <div class="result" id="result"></div>
+
+    <div class="footer">
+        © 2026 <span>EL MOUDEN</span>. All rights reserved.
+    </div>
+</div>
+
+<script>
+function isValidIP(ip) {
+    const regex = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+    return regex.test(ip);
+}
+
+function generateSPF() {
+    const centralDomain = document.getElementById("centralDomain").value.trim();
+    const mainDomain = document.getElementById("mainDomain").value.trim();
+    const ipsText = document.getElementById("ips").value.trim();
+    const errorDiv = document.getElementById("error");
+    const resultDiv = document.getElementById("result");
+
+    errorDiv.textContent = "";
+    resultDiv.textContent = "";
+
+    if (!centralDomain || !mainDomain || !ipsText) {
+        errorDiv.textContent = "All fields are required.";
+        return;
+    }
+
+    const ipsArray = ipsText
+        .split(/[\n, ]+/)
+        .map(ip => ip.trim())
+        .filter(ip => ip);
+
+    const uniqueIPs = [...new Set(ipsArray)];
+
+    for (let ip of uniqueIPs) {
+        if (!isValidIP(ip)) {
+            errorDiv.textContent = "Invalid IP detected: " + ip;
+            return;
+        }
+    }
+
+    let ipString = uniqueIPs.map(ip => "IP4:" + ip).join(" ");
+
+    const line1 = `${centralDomain},${centralDomain},TXT,v=spf1 ${ipString} -all`;
+    const line2 = `${mainDomain},${mainDomain},TXT,v=spf1 include:${centralDomain} -all`;
+
+    resultDiv.textContent = line1 + "\n\n" + line2;
+}
+
+function copyResult() {
+    const text = document.getElementById("result").textContent;
+    if (!text) {
+        alert("Nothing to copy.");
+        return;
+    }
+
+    navigator.clipboard.writeText(text).then(() => {
+        alert("Copied to clipboard!");
+    });
+}
+</script>
+
+</body>
+</html>
